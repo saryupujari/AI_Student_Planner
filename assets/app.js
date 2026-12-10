@@ -1,5 +1,8 @@
 const $=id=>document.getElementById(id);
-let apiBase=localStorage.getItem("studyPilotApi")||"";
+const DEFAULT_API="https://studypilot-api-7er3.onrender.com";
+const savedApi=localStorage.getItem("studyPilotApi")||"";
+let apiBase=(!savedApi||savedApi.includes("ai-student-planner-api.onrender.com")||savedApi.includes("studypilot-api.onrender.com"))?DEFAULT_API:savedApi;
+if(apiBase===DEFAULT_API)localStorage.setItem("studyPilotApi",DEFAULT_API);
 const dialog=$("settingsDialog");
 function connection(ok,label,sub=""){[$("apiDot"),$("topDot")].forEach(x=>x.classList.toggle("ok",ok));$("apiLabel").textContent=label;$("apiSub").textContent=sub;$("topStatus").textContent=ok?"Connected":"Disconnected"}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}

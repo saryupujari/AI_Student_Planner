@@ -28,7 +28,7 @@ NOTES=[
 app=FastAPI(title="AI Student Performance & Study Planning API",version="1.0.0")
 app.add_middleware(CORSMiddleware,allow_origins=os.getenv("CORS_ORIGINS","*").split(","),allow_credentials=False,allow_methods=["*"],allow_headers=["*"])
 status={"state":"starting","dataset":False,"random_forest":False,"chroma_rag":False,"gemini":False,"langgraph":False,"errors":{}}
-students=None; model=None; llm=None; retriever=None; graph=None
+students=None; model=None; llm=None; collection=None; graph=None
 
 class RunRequest(BaseModel):
  student_id:str=Field(default="S0001",min_length=5,max_length=10)
@@ -55,8 +55,10 @@ def ask(prompt):
  r=llm.invoke(prompt); c=r.content
  return "\n".join(str(x.get("text",x)) if isinstance(x,dict) else str(x) for x in c) if isinstance(c,list) else str(c)
 def retrieve(q):
- if retriever is None: raise RuntimeError("ChromaDB retriever is not ready")
- return "\n\n".join(x.page_content for x in retriever.invoke(q)) or "No matching learning note was retrieved."
+ if collection is None: raise RuntimeError("ChromaDB collection is not ready")
+ result=collection.query(query_texts=[q],n_results=3)
+ docs=(result.get("documents") or [[]])[0]
+ return "\\n\\n".join(docs) or "No matching learning note was retrieved."
 
 class StudentState(TypedDict,total=False):
  student_id:str; student_profile:dict; question:str; progress_update:str
@@ -84,7 +86,7 @@ def build_graph():
 
 @app.on_event("startup")
 def startup():
- global students,model,llm,retriever,graph
+ global students,model,llm,collection,graph
  try:
   students=pd.read_csv(CSV) if CSV.exists() else generate_data()
   if not set(["student_id",*FEATURES,"at_risk"]).issubset(students.columns): raise ValueError("student_data.csv missing required columns")

@@ -58,7 +58,7 @@ def retrieve(q):
  if collection is None: raise RuntimeError("ChromaDB collection is not ready")
  result=collection.query(query_texts=[q],n_results=3)
  docs=(result.get("documents") or [[]])[0]
- return "\\n\\n".join(docs) or "No matching learning note was retrieved."
+ return "\n\n".join(docs) or "No matching learning note was retrieved."
 
 class StudentState(TypedDict,total=False):
  student_id:str; student_profile:dict; question:str; progress_update:str
@@ -111,7 +111,7 @@ def startup():
   client=chromadb.PersistentClient(path=str(CHROMA))
   collection=client.get_or_create_collection(name="student_learning_resources",metadata={"hnsw:space":"cosine"})
   if collection.count()==0:
-   collection.add(ids=[f"note-{i}" for i in range(len(NOTES))],documents=[f"Topic: {t}\\n{v}" for t,v in NOTES],metadatas=[{"topic":t} for t,v in NOTES])
+   collection.add(ids=[f"note-{i}" for i in range(len(NOTES))],documents=[f"Topic: {t}\n{v}" for t,v in NOTES],metadatas=[{"topic":t} for t,v in NOTES])
   status["chroma_rag"]=True
  except Exception as e: status["errors"]["chroma_rag"]=str(e)
  try:

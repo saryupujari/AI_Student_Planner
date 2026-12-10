@@ -1,13 +1,42 @@
 const $=id=>document.getElementById(id);
 const DEFAULT_API="https://studypilot-api-7er3.onrender.com";
 const savedApi=localStorage.getItem("studyPilotApi")||"";
-let apiBase=(!savedApi||savedApi.includes("ai-student-planner-api.onrender.com")||savedApi.includes("studypilot-api.onrender.com"))?DEFAULT_API:savedApi;
+let apiBase=DEFAULT_API;
 if(apiBase===DEFAULT_API)localStorage.setItem("studyPilotApi",DEFAULT_API);
 const dialog=$("settingsDialog");
 function connection(ok,label,sub=""){[$("apiDot"),$("topDot")].forEach(x=>x.classList.toggle("ok",ok));$("apiLabel").textContent=label;$("apiSub").textContent=sub;$("topStatus").textContent=ok?"Connected":"Disconnected"}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function api(path,opts={}){if(!apiBase)throw Error("Add your Render API URL using API settings.");const r=await fetch(apiBase.replace(/\/$/,"")+path,{...opts,headers:{"Content-Type":"application/json",...(opts.headers||{})}});let b;try{b=await r.json()}catch{b={detail:r.statusText}}if(!r.ok)throw Error(typeof b.detail==="string"?b.detail:JSON.stringify(b.detail||b));return b}
-async function connect(){if(!apiBase){connection(false,"API not configured","Add Render URL");return}try{const h=await api("/health");const ready=h.state==="ready";connection(ready,ready?"API connected":"API partially ready",Object.keys(h).filter(k=>["dataset","random_forest","chroma_rag","gemini","langgraph"].includes(k)&&h[k]===true).join(" · "));$("studentCount").textContent=h.student_count??"—";$("accuracy").textContent=h.model_metrics?(h.model_metrics.accuracy*100).toFixed(1)+"%":"—";if(h.errors&&Object.keys(h.errors).length)console.warn("Backend component errors",h.errors);const list=await api("/students");const sel=$("studentId"),old=sel.value;sel.innerHTML=list.map(s=>'<option value="'+esc(s.student_id)+'">'+esc(s.student_id)+' · grade '+s.previous_grade+' · attendance '+s.attendance+'%</option>').join("");if(list.some(s=>s.student_id===old))sel.value=old;await refreshHistory()}catch(e){connection(false,"API unavailable",e.message)}}
+async function connect(){
+ localStorage.setItem("studyPilotApi",DEFAULT_API);
+ try{
+  const h=await api("/health");
+  const keys=["dataset","random_forest","chroma_rag","gemini","langgraph"];
+  const ready=h.state==="ready"&&keys.every(k=>h[k]===true);
+  const failed=keys.filter(k=>h[k]!==true);
+  const details=failed.length?"Needs attention: "+failed.join(", "):"All backend components ready";
+  connection(true,ready?"API connected":"API reachable · backend needs attention",details);
+  $("studentCount").textContent=h.student_count??"—";
+  $("accuracy").textContent=h.model_metrics?(h.model_metrics.accuracy*100).toFixed(1)+"%":"—";
+  if(h.errors&&Object.keys(h.errors).length){
+   console.error("Backend component errors",h.errors);
+   $("apiSub").textContent=details+" · "+Object.entries(h.errors).map(([k,v])=>k+": "+v).join(" | ");
+  }
+  try{
+   const list=await api("/students");
+   const sel=$("studentId"),old=sel.value;
+   sel.innerHTML=list.map(s=>'<option value="'+esc(s.student_id)+'">'+esc(s.student_id)+' · grade '+s.previous_grade+' · attendance '+s.attendance+'%</option>').join("");
+   if(list.some(s=>s.student_id===old))sel.value=old;
+   await refreshHistory();
+  }catch(e){
+   $("apiSub").textContent+=" · Student list: "+e.message;
+   console.error("Could not load students",e);
+  }
+ }catch(e){
+  connection(false,"API unavailable",e.message);
+  console.error("Render API connection failed",e);
+ }
+}
 function agent(name,state){const el=document.querySelector('[data-agent="'+name+'"]');el.classList.remove("running","done");if(state)el.classList.add(state);el.querySelector(".agent-state").textContent=state==="running"?"Running…":state==="done"?"Completed":"Ready when run"}
 function put(id,value){$(id).textContent=value||"No output returned."}
 $("settingsBtn").onclick=()=>{$("apiUrl").value=apiBase;dialog.showModal()};

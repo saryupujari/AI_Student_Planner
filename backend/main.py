@@ -107,12 +107,12 @@ def startup():
   status["random_forest"]=True
  except Exception as e: status["errors"]["random_forest"]=str(e)
  try:
-  from langchain_chroma import Chroma
-  from langchain_community.embeddings import HuggingFaceEmbeddings
-  embeddings=HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-  store=Chroma(collection_name="student_learning_resources",persist_directory=str(CHROMA),embedding_function=embeddings)
-  if store._collection.count()==0: store.add_texts([f"Topic: {t}\n{v}" for t,v in NOTES])
-  retriever=store.as_retriever(search_kwargs={"k":3}); status["chroma_rag"]=True
+  import chromadb
+  client=chromadb.PersistentClient(path=str(CHROMA))
+  collection=client.get_or_create_collection(name="student_learning_resources",metadata={"hnsw:space":"cosine"})
+  if collection.count()==0:
+   collection.add(ids=[f"note-{i}" for i in range(len(NOTES))],documents=[f"Topic: {t}\\n{v}" for t,v in NOTES],metadatas=[{"topic":t} for t,v in NOTES])
+  status["chroma_rag"]=True
  except Exception as e: status["errors"]["chroma_rag"]=str(e)
  try:
   from langchain_google_genai import ChatGoogleGenerativeAI

@@ -6,17 +6,13 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
-    plan: starter
-    disk:
-      name: study-pilot-data
-      mountPath: /var/data
-      sizeGB: 1
+    plan: free
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.10
       - key: GEMINI_MODEL
         value: gemini-flash-lite-latest
       - key: DATA_DIR
-        value: /var/data
+        value: /tmp/studypilot-data
       - key: GOOGLE_API_KEY
         sync: false

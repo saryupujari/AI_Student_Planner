@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: ai-student-planner-api
+    name: studypilot-api
     runtime: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt
